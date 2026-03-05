@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Transmission Simulator — CodeEdAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1114;--surface:#181b20;--surface2:#1e2228;--surface3:#252a31;
+  --border:#2a2f37;--border2:#353b44;
+  --text:#e8eaed;--text2:#9aa0a9;--text3:#6b7280;
+  --accent:#f59e0b;--accent2:#d97706;--accent-glow:rgba(245,158,11,.15);
+  --red:#ef4444;--green:#22c55e;--blue:#3b82f6;--cyan:#06b6d4;--purple:#a855f7;
+  --radius:12px;
+  --font-display:'Archivo Black',sans-serif;
+  --font-body:'Plus Jakarta Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --nav-h:62px;
+}
+html{font-size:16px;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{
+  font-family:var(--font-body);background:var(--bg);color:var(--text);
+  min-height:100dvh;overflow-x:hidden;line-height:1.5;
+  padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 8px);
+}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--font-display);font-size:1rem;color:var(--accent);letter-spacing:-.5px;line-height:1.1}
+.logo small{color:var(--text3);font-size:.6rem;font-family:var(--font-body);font-weight:400;display:block;letter-spacing:0}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--surface);border-top:1px solid var(--border);display:flex;padding-bottom:var(--safe-bottom);height:calc(var(--nav-h) + var(--safe-bottom))}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:none;color:var(--text3);font-family:var(--font-mono);font-size:.5rem;cursor:pointer;padding:4px 2px;min-height:48px;transition:color .15s;-webkit-tap-highlight-color:transparent}
+.nav-btn svg{width:20px;height:20px;stroke-width:1.8;fill:none;stroke:currentColor}
+.nav-btn.active{color:var(--accent)}
+.nav-btn:active{transform:scale(.92)}
+
+/* TABS */
+.tab-content{display:none;padding:14px;max-width:680px;margin:0 auto}
+.tab-content.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* CANVAS */
+.canvas-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;width:100%;aspect-ratio:3/2}
+.canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none}
+
+/* CONTROLS */
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ctrl-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;flex:1 1 140px;min-width:0}
+.ctrl-label{font-family:var(--font-mono);font-size:.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.ctrl-value{font-family:var(--font-display);font-size:1.2rem;color:var(--accent);line-height:1;margin-bottom:8px}
+.ctrl-value .unit{font-size:.55rem;color:var(--text3);font-family:var(--font-mono)}
+
+/* GEAR BTNS */
+.gear-btns{display:flex;gap:5px;flex-wrap:wrap}
+.gear-btn{min-width:44px;height:44px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--font-display);font-size:.85rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;flex:1;-webkit-tap-highlight-color:transparent}
+.gear-btn:active{transform:scale(.93)}
+.gear-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+/* RANGE */
+input[type=range]{-webkit-appearance:none;width:100%;height:8px;border-radius:4px;background:var(--surface3);outline:none;touch-action:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--bg)}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:14px}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 8px;text-align:center}
+.stat-box .val{font-family:var(--font-display);font-size:1rem;color:var(--text);word-break:break-all}
+.stat-box .label{font-family:var(--font-mono);font-size:.5rem;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+/* INFO CARD */
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.info-card h3{font-family:var(--font-display);font-size:.78rem;color:var(--accent);margin-bottom:5px}
+.info-card p{font-size:.8rem;color:var(--text2);line-height:1.6}
+.formula{font-family:var(--font-mono);font-size:.72rem;color:var(--cyan);background:var(--surface2);padding:8px 10px;border-radius:8px;margin:8px 0;display:block;overflow-x:auto;white-space:nowrap}
+
+/* HEADINGS */
+.sh{font-family:var(--font-display);font-size:.92rem;color:var(--text);margin:18px 0 10px;letter-spacing:-.3px}
+.sh:first-child{margin-top:0}
+.sub-text{color:var(--text2);font-size:.8rem;margin-bottom:14px;line-height:1.5}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:5px;font-family:var(--font-mono);font-size:.58rem;font-weight:500}
+.badge-green{background:rgba(34,197,94,.12);color:var(--green)}
+.badge-red{background:rgba(239,68,68,.12);color:var(--red)}
+.badge-amber{background:rgba(245,158,11,.12);color:var(--accent)}
+.badge-blue{background:rgba(59,130,246,.12);color:var(--blue)}
+
+/* POWER FLOW */
+.power-flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding:10px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.power-flow::-webkit-scrollbar{display:none}
+.pf-node{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:8px 10px;text-align:center;white-space:nowrap;flex-shrink:0;transition:all .3s}
+.pf-node.active{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.pf-node .pf-label{font-family:var(--font-mono);font-size:.48rem;color:var(--text3);text-transform:uppercase}
+.pf-node .pf-val{font-family:var(--font-display);font-size:.65rem;color:var(--text);margin-top:1px}
+.pf-arrow{color:var(--accent);font-size:.9rem;padding:0 2px;flex-shrink:0}
+.pf-arrow.active{animation:pulseA 1s infinite}
+@keyframes pulseA{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* FAULTS */
+.fault-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.fault-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.fault-card:active{transform:scale(.98)}
+.fault-card.active{border-color:var(--red);background:rgba(239,68,68,.04)}
+.fault-card .fn{font-family:var(--font-display);font-size:.75rem;margin-bottom:3px}
+.fault-card .fd{font-size:.72rem;color:var(--text3);line-height:1.4}
+#faultDetail .symptom-list,#faultDetail .diag-list{padding-left:16px;color:var(--text2);font-size:.78rem;line-height:1.7}
+
+/* QUIZ */
+.quiz-q{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.quiz-q h4{font-size:.82rem;margin-bottom:10px;font-weight:600;line-height:1.4}
+.quiz-opt{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text2);font-size:.78rem;cursor:pointer;margin-bottom:6px;transition:all .15s;font-family:var(--font-body);min-height:44px;-webkit-tap-highlight-color:transparent;line-height:1.4}
+.quiz-opt:active{transform:scale(.98)}
+.quiz-opt.correct{border-color:var(--green);background:rgba(34,197,94,.08);color:var(--green)}
+.quiz-opt.wrong{border-color:var(--red);background:rgba(239,68,68,.08);color:var(--red)}
+.quiz-fb{font-size:.75rem;padding:10px;border-radius:8px;display:none;margin-top:8px;line-height:1.5}
+.quiz-fb.show{display:block}
+.quiz-fb.correct{background:rgba(34,197,94,.08);color:var(--green)}
+.quiz-fb.wrong{background:rgba(239,68,68,.08);color:var(--red)}
+
+/* CALC */
+.calc-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.calc-field{flex:1 1 100%;min-width:0}
+.calc-field label{display:block;font-family:var(--font-mono);font-size:.6rem;color:var(--text3);text-transform:uppercase;margin-bottom:4px}
+.calc-field input,.calc-field select{width:100%;padding:12px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;min-height:48px}
+.calc-field input:focus,.calc-field select:focus{border-color:var(--accent)}
+.calc-result{background:var(--surface);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;text-align:center;margin-top:12px}
+.calc-result .val{font-family:var(--font-display);font-size:1.5rem;color:var(--accent)}
+.calc-result .label{font-family:var(--font-mono);font-size:.58rem;color:var(--text3);margin-top:4px}
+.btn{background:var(--accent);color:var(--bg);border:none;padding:14px 24px;border-radius:10px;font-family:var(--font-display);font-size:.78rem;cursor:pointer;width:100%;min-height:48px;transition:transform .1s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn-outline{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+
+/* WORKSHOP */
+.workshop-problem{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;transition:border-color .3s}
+.workshop-problem.solved{border-color:var(--green)}
+.workshop-problem.wrong-answer{border-color:var(--red)}
+.wp-type{font-family:var(--font-mono);font-size:.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.wp-q{font-size:.85rem;font-weight:600;margin-bottom:12px;line-height:1.5}
+.wp-visual{background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:12px;text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
+.wp-gear{width:56px;height:56px;border-radius:50%;border:3px solid var(--accent);display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:var(--font-display);font-size:.65rem;color:var(--accent);background:var(--accent-glow);flex-shrink:0}
+.wp-gear.lg{width:80px;height:80px;font-size:.78rem}
+.wp-gear small{font-family:var(--font-mono);font-size:.45rem;color:var(--text3)}
+.wp-answer-row{display:flex;gap:8px}
+.wp-answer-row input{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-mono);font-size:1rem;min-height:48px;outline:none;min-width:0}
+.wp-answer-row input:focus{border-color:var(--accent)}
+.wp-check{min-width:64px;height:48px;border-radius:10px;border:none;background:var(--accent);color:var(--bg);font-family:var(--font-display);font-size:.75rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wp-check:active{transform:scale(.95)}
+.wp-fb{font-size:.78rem;padding:10px;border-radius:8px;margin-top:8px;display:none;line-height:1.5}
+.wp-fb.show{display:block}
+.wp-fb.correct{background:rgba(34,197,94,.08);color:var(--green)}
+.wp-fb.wrong{background:rgba(239,68,68,.08);color:var(--red)}
+.wp-hint{font-size:.72rem;color:var(--cyan);cursor:pointer;margin-top:8px;font-family:var(--font-mono);-webkit-tap-highlight-color:transparent;padding:4px 0}
+.wp-hint-text{font-size:.75rem;color:var(--text2);padding:8px;background:var(--surface2);border-radius:8px;margin-top:6px;display:none;line-height:1.5}
+.wp-hint-text.show{display:block}
+
+/* Step reveal for hints */
+.wp-steps{margin-top:8px}
+.wp-step{font-size:.75rem;color:var(--text2);padding:6px 10px;background:var(--surface2);border-radius:6px;margin-top:4px;display:none;line-height:1.5;border-left:3px solid var(--cyan)}
+.wp-step.show{display:block}
+.wp-step-btn{font-size:.68rem;color:var(--cyan);cursor:pointer;font-family:var(--font-mono);padding:4px 0;-webkit-tap-highlight-color:transparent;margin-top:4px}
+
+/* Score bar */
+.score-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.score-ring{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:.95rem;color:var(--accent);flex-shrink:0;position:relative}
+.score-ring svg{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);transform:rotate(-90deg)}
+.score-ring circle{fill:none;stroke-width:4;stroke-linecap:round}
+.score-info{flex:1;min-width:0}
+.score-info .si-title{font-family:var(--font-display);font-size:.72rem}
+.score-info .si-sub{font-size:.68rem;color:var(--text3)}
+
+/* Gearbox cards */
+.gearbox-cards{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:14px}
+.gb-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.gb-card:active{transform:scale(.98)}
+.gb-card.active{border-color:var(--accent);background:var(--accent-glow)}
+.gb-card .gb-name{font-family:var(--font-display);font-size:.72rem;margin-bottom:2px}
+.gb-card .gb-sub{font-size:.65rem;color:var(--text3)}
+.gb-ratios{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.gb-ratios .gbr{text-align:center;padding:3px 6px;background:var(--surface2);border-radius:5px;flex:1;min-width:40px}
+.gb-ratios .gbr .g-num{font-family:var(--font-display);font-size:.6rem;color:var(--accent)}
+.gb-ratios .gbr .g-val{font-family:var(--font-mono);font-size:.55rem;color:var(--text2)}
+
+/* Collapsible */
+.collapsible{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.collapsible::after{content:' ▾';font-size:.7rem;color:var(--text3)}
+.collapsible.open::after{content:' ▴'}
+.collapse-body{display:none;padding-top:8px}
+.collapse-body.open{display:block}
+
+/* RESPONSIVE */
+@media(min-width:420px){
+  .stats-row{grid-template-columns:repeat(4,1fr)}
+  .fault-grid{grid-template-columns:1fr 1fr}
+  .gearbox-cards{grid-template-columns:1fr 1fr}
+  .calc-field{flex:1 1 45%}
+}
+@media(min-width:700px){
+  .canvas-wrap{aspect-ratio:16/9}
+  body{padding-bottom:0}
+  .bottom-nav{position:static;border-top:none;border-bottom:1px solid var(--border);justify-content:center;gap:4px;padding:4px 8px;height:auto}
+  .nav-btn{flex:0;padding:8px 16px;flex-direction:row;gap:6px;font-size:.6rem}
+}
+</style>
+</head>
+<body>
+<div class="header"><div class="logo">TRANSMISSION SIM<small>CodeEdAI — Automotive Learning</small></div></div>
+
+<nav class="bottom-nav" id="nav">
+  <button class="nav-btn active" data-tab="gears" aria-label="Gears"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>GEARS</button>
+  <button class="nav-btn" data-tab="workshop" aria-label="Workshop"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>PRACTICE</button>
+  <button class="nav-btn" data-tab="powerflow" aria-label="Power Flow"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>FLOW</button>
+  <button class="nav-btn" data-tab="differential" aria-label="Differential"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/><line x1="10" y1="12" x2="14" y2="12"/></svg>DIFF</button>
+  <button class="nav-btn" data-tab="calculator" aria-label="Calculator"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/></svg>CALC</button>
+  <button class="nav-btn" data-tab="faults" aria-label="Faults"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>FAULTS</button>
+  <button class="nav-btn" data-tab="quiz" aria-label="Quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>QUIZ</button>
+</nav>
+
+<!-- GEARS -->
+<div class="tab-content active" id="tab-gears">
+  <div class="canvas-wrap"><canvas id="gearCanvas"></canvas></div>
+  <div class="controls">
+    <div class="ctrl-group" style="flex:1.3">
+      <div class="ctrl-label">Gear</div>
+      <div class="ctrl-value" id="gearDisp">N</div>
+      <div class="gear-btns" id="gearBtns">
+        <button class="gear-btn" data-gear="R">R</button>
+        <button class="gear-btn active" data-gear="N">N</button>
+        <button class="gear-btn" data-gear="1">1</button>
+        <button class="gear-btn" data-gear="2">2</button>
+        <button class="gear-btn" data-gear="3">3</button>
+        <button class="gear-btn" data-gear="4">4</button>
+        <button class="gear-btn" data-gear="5">5</button>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Engine RPM</div>
+      <div class="ctrl-value" id="rpmDisp">2500 <span class="unit">RPM</span></div>
+      <input type="range" id="rpmSlider" min="800" max="7000" value="2500" step="100">
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="val" id="sRatio">—</div><div class="label">Gear Ratio</div></div>
+    <div class="stat-box"><div class="val" id="sOutput">—</div><div class="label">Output RPM</div></div>
+    <div class="stat-box"><div class="val" id="sTorque">—</div><div class="label">Torque ×</div></div>
+    <div class="stat-box"><div class="val" id="sSpeed">—</div><div class="label">~MPH</div></div>
+  </div>
+  <h3 class="sh collapsible" onclick="toggleC(this)">Real Gearbox Data</h3>
+  <div class="collapse-body"><div class="gearbox-cards" id="gbCards"></div></div>
+  <div class="info-card">
+    <h3>Gear Ratios Explained</h3>
+    <p>Divide the <strong>driven gear teeth</strong> (output) by the <strong>driver gear teeth</strong> (input) to get the ratio.</p>
+    <div class="formula">Ratio = Driven Teeth ÷ Driver Teeth</div>
+    <p>Higher ratio = more torque, less speed (1st gear). Lower ratio = less torque, more speed (5th gear).</p>
+  </div>
+</div>
+
+<!-- WORKSHOP -->
+<div class="tab-content" id="tab-workshop">
+  <h2 class="sh" style="margin-top:0">Ratio Workshop</h2>
+  <p class="sub-text">Practice gear ratio calculations. Work each problem on paper first, then check your answer. Use the step-by-step hints if you get stuck.</p>
+  <div class="score-bar">
+    <div class="score-ring" id="wsRing">
+      <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" stroke="var(--border)"/><circle id="wsRP" cx="30" cy="30" r="27" stroke="var(--accent)" stroke-dasharray="170" stroke-dashoffset="170"/></svg>
+      <span id="wsNum">0</span>
+    </div>
+    <div class="score-info"><div class="si-title">Problems Solved</div><div class="si-sub" id="wsSub">Complete the problems below</div></div>
+  </div>
+  <div id="wsProbs"></div>
+  <button class="btn btn-outline" onclick="genWS()" style="margin-top:12px">↻ New Problem Set</button>
+</div>
+
+<!-- POWER FLOW -->
+<div class="tab-content" id="tab-powerflow">
+  <h2 class="sh" style="margin-top:0">Power Flow: Engine → Wheels</h2>
+  <p class="sub-text">Select a gear to see power travel through each drivetrain component.</p>
+  <div class="power-flow" id="powerFlow">
+    <div class="pf-node active"><div class="pf-label">Engine</div><div class="pf-val" id="pfEng">2500</div></div>
+    <div class="pf-arrow active">→</div>
+    <div class="pf-node"><div class="pf-label">Clutch</div><div class="pf-val" id="pfCl">—</div></div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-node"><div class="pf-label">Gearbox</div><div class="pf-val" id="pfGb">N</div></div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-node"><div class="pf-label">Prop</div><div class="pf-val" id="pfPr">—</div></div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-node"><div class="pf-label">Diff</div><div class="pf-val" id="pfDf">—</div></div>
+    <div class="pf-arrow">→</div>
+    <div class="pf-node"><div class="pf-label">Wheels</div><div class="pf-val" id="pfWh">—</div></div>
+  </div>
+  <div class="controls" style="margin-top:12px">
+    <div class="ctrl-group"><div class="ctrl-label">Gear</div>
+      <div class="gear-btns" id="pfGBtns"><button class="gear-btn" data-gear="R">R</button><button class="gear-btn active" data-gear="N">N</button><button class="gear-btn" data-gear="1">1</button><button class="gear-btn" data-gear="2">2</button><button class="gear-btn" data-gear="3">3</button><button class="gear-btn" data-gear="4">4</button><button class="gear-btn" data-gear="5">5</button></div>
+    </div>
+    <div class="ctrl-group"><div class="ctrl-label">RPM</div><input type="range" id="pfRpm" min="800" max="7000" value="2500" step="100"></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="val" id="pfSG">—</div><div class="label">Gear Ratio</div></div>
+    <div class="stat-box"><div class="val">3.73</div><div class="label">Final Drive</div></div>
+    <div class="stat-box"><div class="val" id="pfSO">—</div><div class="label">Overall</div></div>
+    <div class="stat-box"><div class="val" id="pfSW">—</div><div class="label">Wheel RPM</div></div>
+  </div>
+  <div class="info-card"><h3>The Power Path</h3><p>Engine → Clutch → Gearbox → Prop Shaft → Differential → Wheels. The overall ratio combines the gear ratio and final drive.</p><div class="formula">Overall Ratio = Gear Ratio × Final Drive Ratio</div></div>
+</div>
+
+<!-- DIFFERENTIAL -->
+<div class="tab-content" id="tab-differential">
+  <h2 class="sh" style="margin-top:0">Differential</h2>
+  <p class="sub-text">Adjust the steering angle to see how wheel speeds change. The outer wheel must spin faster when cornering.</p>
+  <div class="canvas-wrap"><canvas id="diffCanvas"></canvas></div>
+  <div class="controls">
+    <div class="ctrl-group" style="flex:2"><div class="ctrl-label">Steering</div><div class="ctrl-value" id="stDisp">Straight <span class="unit">0°</span></div><input type="range" id="stSlider" min="-45" max="45" value="0"></div>
+    <div class="ctrl-group"><div class="ctrl-label">Input RPM</div><div class="ctrl-value" id="dSpDisp">100 <span class="unit">RPM</span></div><input type="range" id="dSpSlider" min="20" max="300" value="100" step="10"></div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="val" id="dL">100</div><div class="label">Left Wheel</div></div>
+    <div class="stat-box"><div class="val" id="dR">100</div><div class="label">Right Wheel</div></div>
+    <div class="stat-box"><div class="val" id="dD">0%</div><div class="label">Difference</div></div>
+    <div class="stat-box"><div class="val" id="dAvg">100</div><div class="label">Average</div></div>
+  </div>
+  <div class="info-card"><h3>Why Differentials Matter</h3><p>Without a diff both wheels turn at the same speed — the inner tyre scrubs, outer tyre slips. Spider gears allow different speeds while both wheels still get power. The average of both wheel speeds always equals the input.</p><div class="formula">(Left RPM + Right RPM) ÷ 2 = Input RPM</div></div>
+</div>
+
+<!-- CALCULATOR -->
+<div class="tab-content" id="tab-calculator">
+  <h2 class="sh" style="margin-top:0">Speed Calculator</h2>
+  <p class="sub-text">Work it out on paper, then check here!</p>
+  <div class="info-card" style="margin-bottom:14px"><div class="formula">Speed (mph) = (RPM × Tyre Circ) ÷ (Gear Ratio × Final Drive × 1056)</div></div>
+  <div class="calc-row">
+    <div class="calc-field"><label>Engine RPM</label><input type="number" id="cRpm" value="3000" inputmode="numeric"></div>
+    <div class="calc-field"><label>Gear Ratio</label><select id="cGr" onchange="toggleCustomGR()"><option value="3.6">1st — 3.600</option><option value="2.1">2nd — 2.100</option><option value="1.4">3rd — 1.400</option><option value="1.0" selected>4th — 1.000</option><option value="0.8">5th — 0.800</option><option value="custom">✏️ Custom ratio…</option></select><input type="number" id="cGrCustom" placeholder="e.g. 2.350" step="0.001" inputmode="decimal" style="display:none;margin-top:6px"></div>
+  </div>
+  <div class="calc-row">
+    <div class="calc-field"><label>Final Drive</label><input type="number" id="cFd" value="3.73" step="0.01" inputmode="decimal"></div>
+    <div class="calc-field"><label>Tyre Diameter</label><select id="cTd"><option value="24.9">195/65R15</option><option value="25.7" selected>205/55R16</option><option value="26.3">225/45R17</option><option value="27.0">225/40R18</option></select></div>
+  </div>
+  <button class="btn" onclick="doCS()">CALCULATE SPEED</button>
+  <div class="calc-result" id="cRes" style="display:none"><div class="val" id="cResV">—</div><div class="label">Vehicle Speed (mph)</div><div style="margin-top:6px;font-size:.7rem;color:var(--text3);font-family:var(--font-mono)" id="cW"></div></div>
+
+  <h2 class="sh">Gear Ratio Calculator</h2>
+  <div class="calc-row">
+    <div class="calc-field"><label>Driver Teeth</label><input type="number" id="cDrT" value="12" inputmode="numeric"></div>
+    <div class="calc-field"><label>Driven Teeth</label><input type="number" id="cDnT" value="43" inputmode="numeric"></div>
+  </div>
+  <button class="btn" onclick="doCR()">CALCULATE RATIO</button>
+  <div class="calc-result" id="rRes" style="display:none"><div class="val" id="rResV">—</div><div class="label">Gear Ratio</div><div style="margin-top:6px;font-size:.7rem;color:var(--text3);font-family:var(--font-mono)" id="rW"></div><button class="btn" onclick="useRatio()" style="margin-top:10px;font-size:.7rem;padding:10px 16px;min-height:40px">⬆ USE THIS RATIO IN SPEED CALCULATOR</button></div>
+</div>
+
+<!-- FAULTS -->
+<div class="tab-content" id="tab-faults">
+  <h2 class="sh" style="margin-top:0">Fault Simulator</h2>
+  <p class="sub-text">Tap a fault to explore symptoms, diagnostic steps and performance impact.</p>
+  <div class="fault-grid" id="faultGrid"></div>
+  <div id="faultDetail" style="display:none;margin-top:14px">
+    <div class="info-card" style="border-color:var(--red)">
+      <h3 id="fdN" style="color:var(--red)"></h3>
+      <div style="margin:6px 0"><span class="badge" id="fdS"></span> <span class="badge badge-blue" id="fdA"></span></div>
+      <p id="fdD"></p>
+      <div style="margin-top:10px"><div class="ctrl-label">Symptoms</div><ul class="symptom-list" id="fdSy"></ul></div>
+      <div style="margin-top:10px"><div class="ctrl-label">Diagnostic Steps</div><ol class="diag-list" id="fdDg"></ol></div>
+      <div style="margin-top:10px"><div class="ctrl-label">Performance Impact</div><div class="stats-row" id="fdI"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="tab-content" id="tab-quiz">
+  <h2 class="sh" style="margin-top:0">Knowledge Check</h2>
+  <p class="sub-text">10 questions covering gear ratios, power flow, differentials and fault diagnosis.</p>
+  <div id="quizBox"></div>
+  <div id="quizTot" style="display:none;margin-top:14px"><div class="calc-result"><div class="val" id="qTV">—</div><div class="label">Final Score</div></div><button class="btn btn-outline" onclick="renQ()" style="margin-top:12px">↻ Retake Quiz (Shuffled)</button></div>
+</div>
+
+<script>
+// DATA
+const G={R:{ratio:3.8,teeth:[10,38],label:'Reverse',col:'#ef4444'},N:{ratio:0,teeth:[0,0],label:'Neutral',col:'#6b7280'},1:{ratio:3.6,teeth:[12,43],label:'1st',col:'#f59e0b'},2:{ratio:2.1,teeth:[17,36],label:'2nd',col:'#22c55e'},3:{ratio:1.4,teeth:[22,31],label:'3rd',col:'#3b82f6'},4:{ratio:1.0,teeth:[28,28],label:'4th',col:'#8b5cf6'},5:{ratio:0.8,teeth:[33,26],label:'5th',col:'#06b6d4'}};
+const FD=3.73,TD=25.7,TC=Math.PI*TD;
+let cg='N',rpm=2500,ga=0,da=0;
+
+const RGB=[
+  {name:'Ford Fiesta 1.0T',sub:'IB6 6-spd',r:{1:3.583,2:1.952,3:1.281,4:0.951,5:0.756,R:3.615},fd:3.82},
+  {name:'VW Golf 1.4 TSI',sub:'MQ250 6-spd',r:{1:3.778,2:2.118,3:1.360,4:1.029,5:0.837,R:3.600},fd:3.65},
+  {name:'Vauxhall Corsa 1.2',sub:'F13 5-spd',r:{1:3.727,2:2.136,3:1.481,4:1.121,5:0.886,R:3.545},fd:4.19},
+  {name:'Toyota Yaris 1.5',sub:'6-spd manual',r:{1:3.538,2:1.913,3:1.310,4:1.027,5:0.850,R:3.250},fd:3.94}
+];
+
+// NAV
+document.querySelectorAll('.nav-btn').forEach(b=>{b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-btn').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  b.classList.add('active');document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+  window.scrollTo(0,0);
+})});
+
+// Swipe
+let tsx=0,tsy=0;const tabs=['gears','workshop','powerflow','differential','calculator','faults','quiz'];
+document.addEventListener('touchstart',e=>{tsx=e.touches[0].clientX;tsy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tsx,dy=e.changedTouches[0].clientY-tsy;
+  if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*1.5){const c=tabs.findIndex(t=>document.getElementById('tab-'+t).classList.contains('active'));
+    const n=dx<0?Math.min(c+1,tabs.length-1):Math.max(c-1,0);if(n!==c){
+      document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+      document.querySelector(`.nav-btn[data-tab="${tabs[n]}"]`).classList.add('active');
+      document.getElementById('tab-'+tabs[n]).classList.add('active');window.scrollTo(0,0);
+    }}},{passive:true});
+
+function toggleC(el){el.classList.toggle('open');el.nextElementSibling.classList.toggle('open')}
+
+// GEAR BTNS
+function setupGB(el,cb){el.querySelectorAll('.gear-btn').forEach(b=>b.addEventListener('click',()=>{el.querySelectorAll('.gear-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');cb(b.dataset.gear)}))}
+setupGB(document.getElementById('gearBtns'),g=>{cg=g;updG()});
+setupGB(document.getElementById('pfGBtns'),g=>{cg=g;updPF()});
+document.getElementById('rpmSlider').addEventListener('input',e=>{rpm=+e.target.value;updG()});
+document.getElementById('pfRpm').addEventListener('input',e=>{rpm=+e.target.value;updPF()});
+
+function spd(r,gr,fd,tc){return(r*tc)/(gr*fd*1056)}
+function updG(){
+  const g=G[cg];document.getElementById('gearDisp').textContent=cg;
+  document.getElementById('rpmDisp').innerHTML=rpm+' <span class="unit">RPM</span>';
+  if(cg==='N'){['sRatio','sOutput','sTorque','sSpeed'].forEach(id=>document.getElementById(id).textContent='—')}
+  else{document.getElementById('sRatio').textContent=g.ratio.toFixed(2)+':1';
+    document.getElementById('sOutput').textContent=Math.round(rpm/g.ratio);
+    document.getElementById('sTorque').textContent='×'+g.ratio.toFixed(1);
+    document.getElementById('sSpeed').textContent=Math.round(spd(rpm,g.ratio,FD,TC))}
+}
+
+// GEAR CANVAS
+const gCv=document.getElementById('gearCanvas'),gCx=gCv.getContext('2d');let lgt=0;
+function dGear(c,x,y,r,t,a,col){
+  const td=Math.max(3,r*.12),tw=(2*Math.PI)/(t*2);
+  c.save();c.translate(x,y);c.rotate(a);c.beginPath();
+  for(let i=0;i<t;i++){const a1=(i/t)*Math.PI*2,a2=a1+tw,a3=a2+tw;
+    c.lineTo(Math.cos(a1)*(r+td),Math.sin(a1)*(r+td));c.lineTo(Math.cos(a2)*(r+td),Math.sin(a2)*(r+td));
+    c.lineTo(Math.cos(a2)*r,Math.sin(a2)*r);c.lineTo(Math.cos(a3)*r,Math.sin(a3)*r)}
+  c.closePath();c.fillStyle=col+'18';c.fill();c.strokeStyle=col;c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.arc(0,0,r*.15,0,Math.PI*2);c.fillStyle='#0f1114';c.fill();c.strokeStyle=col;c.lineWidth=1;c.stroke();
+  for(let i=0;i<4;i++){const a=(i/4)*Math.PI*2;c.beginPath();c.moveTo(Math.cos(a)*r*.15,Math.sin(a)*r*.15);
+    c.lineTo(Math.cos(a)*r*.65,Math.sin(a)*r*.65);c.strokeStyle=col+'30';c.lineWidth=2;c.stroke()}
+  c.restore();
+}
+function animG(ts){
+  const dt=(ts-lgt)/1000;lgt=ts;const dp=window.devicePixelRatio||1;
+  const rc=gCv.getBoundingClientRect();gCv.width=rc.width*dp;gCv.height=rc.height*dp;
+  gCx.scale(dp,dp);const W=rc.width,H=rc.height;gCx.clearRect(0,0,W,H);
+  gCx.strokeStyle='#1a1d22';gCx.lineWidth=.5;
+  for(let x=0;x<W;x+=28){gCx.beginPath();gCx.moveTo(x,0);gCx.lineTo(x,H);gCx.stroke()}
+  for(let y=0;y<H;y+=28){gCx.beginPath();gCx.moveTo(0,y);gCx.lineTo(W,y);gCx.stroke()}
+  const g=G[cg],on=cg!=='N';if(on)ga+=(rpm/7000)*3*dt;
+  const cx=W/2,cy=H/2,mr=Math.min(W,H)*.28;
+  if(on){const dt2=g.teeth[0],dn=g.teeth[1],tot=dt2+dn;
+    const dR=Math.max(20,(dt2/tot)*mr*1.8),nR=Math.max(20,(dn/tot)*mr*1.8);
+    const gap=5,dX=cx-nR+dR*.2,nX=dX+dR+nR+gap;
+    gCx.beginPath();gCx.moveTo(dX+dR,cy-6);gCx.lineTo(nX-nR,cy-6);
+    gCx.moveTo(dX+dR,cy+6);gCx.lineTo(nX-nR,cy+6);
+    gCx.strokeStyle=g.col+'70';gCx.lineWidth=2;gCx.stroke();
+    dGear(gCx,dX,cy,dR,dt2,ga,g.col);dGear(gCx,nX,cy,nR,dn,-ga*(dt2/dn),g.col);
+    const fs=Math.max(9,W*.022);
+    gCx.fillStyle=g.col;gCx.font='600 '+fs+'px "Plus Jakarta Sans"';gCx.textAlign='center';
+    gCx.fillText('Input ('+dt2+'T)',dX,cy+dR+16);gCx.fillText('Output ('+dn+'T)',nX,cy+nR+16);
+    gCx.font='700 '+Math.max(12,W*.028)+'px "Archivo Black"';gCx.fillText(g.ratio.toFixed(2)+':1',cx,H-10);
+    gCx.fillStyle=g.col+'50';gCx.font='500 '+Math.max(8,W*.018)+'px "DM Mono"';gCx.fillText(g.label+' Gear',cx,16);
+  }else{gCx.fillStyle='#6b7280';gCx.font='700 '+Math.max(13,W*.032)+'px "Archivo Black"';gCx.textAlign='center';
+    gCx.fillText('NEUTRAL',cx,cy-4);gCx.font='400 '+Math.max(9,W*.02)+'px "Plus Jakarta Sans"';gCx.fillText('Select a gear below',cx,cy+14)}
+  requestAnimationFrame(animG);
+}
+
+// POWER FLOW
+function updPF(){
+  const g=G[cg],on=cg!=='N';
+  document.getElementById('pfEng').textContent=rpm;
+  document.getElementById('pfCl').textContent=on?'Engaged':'Open';
+  document.getElementById('pfGb').textContent=on?g.label+' '+g.ratio+':1':'N';
+  const ns=document.querySelectorAll('#powerFlow .pf-node'),as=document.querySelectorAll('#powerFlow .pf-arrow');
+  ns[0].classList.add('active');ns.forEach((n,i)=>{if(i>0)n.classList.toggle('active',on)});
+  as.forEach(a=>a.classList.toggle('active',on));
+  if(on){const o=Math.round(rpm/g.ratio),w=Math.round(o/FD);
+    document.getElementById('pfPr').textContent=o;document.getElementById('pfDf').textContent=FD+':1';
+    document.getElementById('pfWh').textContent=w;document.getElementById('pfSG').textContent=g.ratio.toFixed(2);
+    document.getElementById('pfSO').textContent=(g.ratio*FD).toFixed(2);document.getElementById('pfSW').textContent=w;
+  }else{['pfPr','pfDf','pfWh','pfSG','pfSO','pfSW'].forEach(id=>document.getElementById(id).textContent='—')}
+}
+
+// DIFFERENTIAL
+const dCv=document.getElementById('diffCanvas'),dCx=dCv.getContext('2d');
+const stS=document.getElementById('stSlider'),dSS=document.getElementById('dSpSlider');
+stS.addEventListener('input',updD);dSS.addEventListener('input',updD);
+function updD(){
+  const st=+stS.value,sp=+dSS.value,sf=st/45;
+  const l=Math.round(sp*(1-sf*.3)),r=Math.round(sp*(1+sf*.3));
+  document.getElementById('stDisp').innerHTML=(st===0?'Straight':st<0?'Left':'Right')+' <span class="unit">'+st+'°</span>';
+  document.getElementById('dSpDisp').innerHTML=sp+' <span class="unit">RPM</span>';
+  document.getElementById('dL').textContent=l;document.getElementById('dR').textContent=r;
+  document.getElementById('dD').textContent=Math.round((Math.abs(r-l)/sp)*100)+'%';
+  document.getElementById('dAvg').textContent=Math.round((l+r)/2);
+}
+let ldt=0;
+function animD(ts){
+  const dt=(ts-ldt)/1000;ldt=ts;const dp=window.devicePixelRatio||1;
+  const rc=dCv.getBoundingClientRect();dCv.width=rc.width*dp;dCv.height=rc.height*dp;
+  dCx.scale(dp,dp);const W=rc.width,H=rc.height;dCx.clearRect(0,0,W,H);
+  dCx.strokeStyle='#1a1d22';dCx.lineWidth=.5;
+  for(let x=0;x<W;x+=28){dCx.beginPath();dCx.moveTo(x,0);dCx.lineTo(x,H);dCx.stroke()}
+  for(let y=0;y<H;y+=28){dCx.beginPath();dCx.moveTo(0,y);dCx.lineTo(W,y);dCx.stroke()}
+  const st=+stS.value,sp=+dSS.value,sf=st/45;
+  const lS=sp*(1-sf*.3),rS=sp*(1+sf*.3);
+  da+=(sp/300)*dt*4;const cx=W/2,cy=H/2,ax=Math.min(W*.35,160);
+  const ww=Math.max(14,W*.04),wh=Math.max(30,H*.14);
+  // Axle
+  dCx.beginPath();dCx.moveTo(cx-ax,cy);dCx.lineTo(cx+ax,cy);dCx.strokeStyle='#4a5568';dCx.lineWidth=Math.max(3,W*.006);dCx.stroke();
+  // Housing
+  const hr=Math.max(16,Math.min(22,W*.05));
+  dCx.beginPath();dCx.arc(cx,cy,hr,0,Math.PI*2);dCx.fillStyle='#252a31';dCx.fill();dCx.strokeStyle='#f59e0b';dCx.lineWidth=2;dCx.stroke();
+  for(let i=0;i<4;i++){const sa=da*.5+(i/4)*Math.PI*2;dCx.beginPath();dCx.arc(cx+Math.cos(sa)*hr*.45,cy+Math.sin(sa)*hr*.45,3,0,Math.PI*2);dCx.fillStyle='#f59e0b30';dCx.fill();dCx.strokeStyle='#f59e0b';dCx.lineWidth=1;dCx.stroke()}
+  // Input
+  dCx.beginPath();dCx.moveTo(cx,cy+hr+32);dCx.lineTo(cx,cy+hr+2);dCx.strokeStyle='#f59e0b';dCx.lineWidth=2.5;dCx.stroke();
+  dCx.beginPath();dCx.moveTo(cx-5,cy+hr+10);dCx.lineTo(cx,cy+hr+2);dCx.lineTo(cx+5,cy+hr+10);dCx.stroke();
+  const fs2=Math.max(8,W*.02);
+  dCx.fillStyle='#f59e0b';dCx.font='500 '+fs2+'px "DM Mono"';dCx.textAlign='center';dCx.fillText('Input: '+sp+' RPM',cx,cy+hr+46);
+  // Wheels
+  dWhl(dCx,cx-ax,cy,ww,wh,da*(lS/sp),lS,'Left');dWhl(dCx,cx+ax,cy,ww,wh,da*(rS/sp),rS,'Right');
+  if(st!==0){dCx.fillStyle='#06b6d4';dCx.font='700 '+Math.max(10,W*.024)+'px "Archivo Black"';dCx.textAlign='center';dCx.fillText(st<0?'← LEFT':'RIGHT →',cx,18)}
+  requestAnimationFrame(animD);
+}
+function dWhl(c,x,y,w,h,a,rpm,lb){
+  c.save();c.translate(x,y);c.fillStyle='#1e2228';c.strokeStyle='#9aa0a9';c.lineWidth=2;
+  c.beginPath();c.roundRect(-w/2,-h/2,w,h,3);c.fill();c.stroke();
+  for(let i=0;i<5;i++){const ty=((i/5)*h+(a*8)%h)%h-h/2;c.beginPath();c.moveTo(-w/2+2,ty);c.lineTo(w/2-2,ty);c.strokeStyle='#4a556830';c.lineWidth=2;c.stroke()}
+  c.restore();
+  const col=rpm>120?'#22c55e':rpm<80?'#ef4444':'#e8eaed';
+  c.fillStyle=col;c.font='700 '+Math.max(9,w*.55)+'px "DM Mono"';c.textAlign='center';c.fillText(Math.round(rpm),x,y-h/2-8);
+  c.fillStyle='#6b7280';c.font='400 '+Math.max(7,w*.45)+'px "Plus Jakarta Sans"';c.fillText(lb,x,y+h/2+13);
+}
+
+// CALCULATOR
+function toggleCustomGR(){const sel=document.getElementById('cGr'),inp=document.getElementById('cGrCustom');inp.style.display=sel.value==='custom'?'block':'none';if(sel.value==='custom')inp.focus()}
+function getGR(){const sel=document.getElementById('cGr');if(sel.value==='custom'){const v=parseFloat(document.getElementById('cGrCustom').value);return isNaN(v)||v<=0?null:v}return+sel.value}
+function doCS(){const r=+document.getElementById('cRpm').value,gr=getGR(),fd=+document.getElementById('cFd').value,td=+document.getElementById('cTd').value;if(!gr){document.getElementById('cRes').style.display='block';document.getElementById('cResV').textContent='—';document.getElementById('cW').textContent='Enter a valid gear ratio';return}const tc=Math.PI*td,s=(r*tc)/(gr*fd*1056);document.getElementById('cRes').style.display='block';document.getElementById('cResV').textContent=s.toFixed(1)+' mph';document.getElementById('cW').textContent=`(${r} × ${tc.toFixed(1)}) ÷ (${gr} × ${fd} × 1056) = ${s.toFixed(2)}`}
+function doCR(){const dr=+document.getElementById('cDrT').value,dn=+document.getElementById('cDnT').value;if(!dr||!dn||dr<=0||dn<=0)return;const r=dn/dr;document.getElementById('rRes').style.display='block';document.getElementById('rResV').textContent=r.toFixed(3)+':1';document.getElementById('rW').textContent=dn+' ÷ '+dr+' = '+r.toFixed(3)}
+function useRatio(){const dr=+document.getElementById('cDrT').value,dn=+document.getElementById('cDnT').value;if(!dr||!dn)return;const r=dn/dr;document.getElementById('cGr').value='custom';document.getElementById('cGrCustom').style.display='block';document.getElementById('cGrCustom').value=r.toFixed(3);document.getElementById('cGrCustom').style.borderColor='var(--accent)';setTimeout(()=>document.getElementById('cGrCustom').style.borderColor='',1500);window.scrollTo({top:document.getElementById('tab-calculator').offsetTop,behavior:'smooth'})}
+
+// FAULTS
+const FLT=[
+  {id:'cs',n:'Clutch Slipping',a:'Clutch',s:'Moderate',d:'Worn friction material — power lost between engine and gearbox.',sy:['RPM rises but car doesn\'t accelerate','Burning smell','High bite point','Worse under load'],dg:['Road test in high gear under load','Check pedal free play','Inspect friction plate for oil','Measure disc thickness'],im:{p:40,s:60,d:50}},
+  {id:'sw',n:'Worn Synchromesh',a:'Gearbox',s:'Moderate',d:'Synchro rings can\'t match shaft speeds during changes.',sy:['Grinding selecting a specific gear','Harder when cold','Gear pops out under load','Usually 2nd gear first'],dg:['Road test various speeds','Note which gear grinds','Check oil level/condition','Double-declutch test'],im:{p:90,s:85,d:30}},
+  {id:'lo',n:'Low Gearbox Oil',a:'Gearbox',s:'High',d:'Insufficient lubrication causing friction and damage risk.',sy:['Whining/humming noise','Gears hard to engage','Overheating','Metal on drain plug'],dg:['Check oil via filler plug','Inspect seals for leaks','Check oil condition','Measure temperature'],im:{p:80,s:75,d:45}},
+  {id:'bf',n:'Input Shaft Bearing',a:'Gearbox',s:'High',d:'Bearing worn/failed — vibration and noise.',sy:['Rumbling in neutral (clutch up)','Noise changes with clutch pedal','Vibration through lever','Worsens over time'],dg:['Listen in neutral: press/release clutch','Noise change confirms diagnosis','Feel lever vibration','Check oil for debris'],im:{p:85,s:80,d:55}},
+  {id:'dw',n:'Worn Differential',a:'Diff',s:'Moderate',d:'Crown wheel/pinion wear causing noise.',sy:['Whining on deceleration','Clunking drive↔coast','Vibration at speed','Oil leak possible'],dg:['Road test — when does noise occur?','Check diff oil','Inspect backlash','Check UJs'],im:{p:75,s:70,d:55}},
+  {id:'lk',n:'Linkage Misalignment',a:'Controls',s:'Low',d:'Selector worn or mis-adjusted.',sy:['Vague/sloppy lever','Can\'t find gears','Lever won\'t centre','Wrong gear selected'],dg:['Inspect bushes','Check cable adjustment','Look for bent rods','Adjust and lubricate'],im:{p:95,s:95,d:40}}
+];
+function renF(){document.getElementById('faultGrid').innerHTML=FLT.map(f=>`<div class="fault-card" data-f="${f.id}" onclick="shF('${f.id}')"><div class="fn">${f.n}</div><div class="fd">${f.d.slice(0,65)}…</div><div style="margin-top:4px"><span class="badge badge-${f.s==='High'?'red':f.s==='Moderate'?'amber':'blue'}">${f.s}</span> <span class="badge badge-blue">${f.a}</span></div></div>`).join('')}
+function shF(id){const f=FLT.find(x=>x.id===id);if(!f)return;document.querySelectorAll('.fault-card').forEach(c=>c.classList.remove('active'));document.querySelector(`[data-f="${id}"]`).classList.add('active');document.getElementById('faultDetail').style.display='block';document.getElementById('fdN').textContent=f.n;document.getElementById('fdD').textContent=f.d;document.getElementById('fdS').textContent=f.s;document.getElementById('fdS').className='badge badge-'+(f.s==='High'?'red':f.s==='Moderate'?'amber':'blue');document.getElementById('fdA').textContent=f.a;document.getElementById('fdSy').innerHTML=f.sy.map(s=>`<li>${s}</li>`).join('');document.getElementById('fdDg').innerHTML=f.dg.map(d=>`<li>${d}</li>`).join('');const bc=v=>v>=80?'var(--green)':v>=50?'var(--accent)':'var(--red)';document.getElementById('fdI').innerHTML=`<div class="stat-box"><div class="val" style="color:${bc(f.im.p)}">${f.im.p}%</div><div class="label">Power</div></div><div class="stat-box"><div class="val" style="color:${bc(f.im.s)}">${f.im.s}%</div><div class="label">Speed</div></div><div class="stat-box"><div class="val" style="color:${bc(f.im.d)}">${f.im.d}%</div><div class="label">Driveability</div></div>`;document.getElementById('faultDetail').scrollIntoView({behavior:'smooth',block:'nearest'})}
+
+// QUIZ
+// Quiz: correct answer stored as text, options shuffled at render time
+const QZ_RAW=[
+  {q:'A driven gear has 40 teeth, driver has 10. What\'s the ratio?',opts:['0.25:1','4:1','10:1','30:1'],correct:'4:1',e:'40 ÷ 10 = 4:1'},
+  {q:'Which forward gear gives MOST torque?',opts:['5th','3rd','1st','4th'],correct:'1st',e:'1st has the highest ratio (~3.6:1), multiplying torque the most.'},
+  {q:'Why do cars need a differential?',opts:['More power','Different wheel speeds when cornering','Save fuel','Connect gearbox to engine'],correct:'Different wheel speeds when cornering',e:'Outer wheel travels further when turning — diff lets wheels spin at different speeds.'},
+  {q:'Clutch is slipping — most likely symptom?',opts:['Grinding on selection','RPM rises, speed doesn\'t match','Whining noise','Stiff lever'],correct:'RPM rises, speed doesn\'t match',e:'Slipping clutch can\'t transfer full torque — RPM rises without proportional acceleration.'},
+  {q:'4th gear (1:1) with 3.73 final drive — engine turns per wheel turn?',opts:['1','3.73','4.73','0.27'],correct:'3.73',e:'Overall = 1.0 × 3.73 = 3.73 engine turns per wheel turn.'},
+  {q:'Grinding ONLY in 2nd — most likely cause?',opts:['Low oil','Worn 2nd synchro','Clutch slip','Diff wear'],correct:'Worn 2nd synchro',e:'Grinding in one gear = synchro wear. 2nd wears first.'},
+  {q:'What does the clutch do?',opts:['Change ratio','Connect/disconnect engine & gearbox','Split power to wheels','Reduce speed'],correct:'Connect/disconnect engine & gearbox',e:'Clutch disconnects engine from gearbox for smooth gear changes.'},
+  {q:'1st → 5th: what happens to torque multiplication?',opts:['Increases','Same','Decreases','Reverses'],correct:'Decreases',e:'Higher gears = lower ratios = less torque multiplication, more speed.'},
+  {q:'Driver 15T, driven 45T, input 3000 RPM. Output RPM?',opts:['9000','1000','3000','1500'],correct:'1000',e:'Ratio = 45÷15 = 3:1. Output = 3000÷3 = 1000 RPM.'},
+  {q:'NOT a symptom of low gearbox oil?',opts:['Whining','Hard to engage','Engine stalls when stopping','Metal on plug'],correct:'Engine stalls when stopping',e:'Engine stalling is a clutch/idle issue, not gearbox oil.'}
+];
+// Shuffle options for each question so correct answer is in a random position
+let QZ=[];let qA=0,qC=0;
+function shuffleQuiz(){
+  QZ=QZ_RAW.map(raw=>{
+    const shuffled=[...raw.opts];
+    for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}
+    return{q:raw.q,o:shuffled,c:shuffled.indexOf(raw.correct),e:raw.e};
+  });
+}
+function renQ(){
+  qA=0;qC=0;shuffleQuiz();
+  document.getElementById('quizBox').innerHTML=QZ.map((q,i)=>`<div class="quiz-q" id="qq${i}"><h4>Q${i+1}. ${q.q}</h4>${q.o.map((o,j)=>`<button class="quiz-opt" onclick="aQ(${i},${j})">${o}</button>`).join('')}<div class="quiz-fb" id="qf${i}"></div></div>`).join('');
+  document.getElementById('quizTot').style.display='none';
+}
+function aQ(qi,oi){const q=QZ[qi],b=document.getElementById('qq'+qi);if(b.dataset.d)return;b.dataset.d='1';qA++;
+  b.querySelectorAll('.quiz-opt').forEach((x,i)=>{if(i===q.c)x.classList.add('correct');else if(i===oi&&oi!==q.c)x.classList.add('wrong');x.style.pointerEvents='none'});
+  const fb=document.getElementById('qf'+qi);
+  if(oi===q.c){qC++;fb.textContent='✓ '+q.e;fb.className='quiz-fb show correct'}else{fb.textContent='✗ '+q.e;fb.className='quiz-fb show wrong'}
+  if(qA===QZ.length){document.getElementById('quizTot').style.display='block';document.getElementById('qTV').textContent=qC+' / '+QZ.length}}
+
+// GEARBOX CARDS
+function renGB(){document.getElementById('gbCards').innerHTML=RGB.map((gb,i)=>`<div class="gb-card" onclick="ldGB(${i})" data-gi="${i}"><div class="gb-name">${gb.name}</div><div class="gb-sub">${gb.sub} · FD: ${gb.fd}</div><div class="gb-ratios">${Object.entries(gb.r).map(([g,r])=>`<div class="gbr"><div class="g-num">${g}</div><div class="g-val">${r}</div></div>`).join('')}</div></div>`).join('')}
+function ldGB(i){const gb=RGB[i];document.querySelectorAll('.gb-card').forEach(c=>c.classList.remove('active'));document.querySelector(`[data-gi="${i}"]`).classList.add('active');
+  [1,2,3,4,5].forEach((g,idx)=>{const k=String(g);if(gb.r[k]!==undefined){G[k].ratio=gb.r[k];const dr=Math.round(14+idx*4),dn=Math.round(dr*gb.r[k]);G[k].teeth=[dr,dn]}});
+  if(gb.r.R){G.R.ratio=gb.r.R;G.R.teeth=[10,Math.round(10*gb.r.R)]}updG()}
+
+// WORKSHOP
+let wS=0,wT=8;
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+const PT=[
+  ()=>{const dr=rnd(8,20),dn=rnd(dr+5,dr*4),r=(dn/dr);return{tl:'Calculate Ratio',q:`Driver gear: <strong>${dr}T</strong>. Driven gear: <strong>${dn}T</strong>. Calculate the gear ratio.`,ans:r.toFixed(2),tol:.02,steps:[`Step 1: Ratio = Driven ÷ Driver`,`Step 2: ${dn} ÷ ${dr}`,`Step 3: = ${r.toFixed(2)}:1`],dr,dn}},
+  ()=>{const dr=rnd(10,18),dn=rnd(25,50),r=rnd(10,50)*100,ratio=dn/dr,out=Math.round(r/ratio);return{tl:'Output Speed',q:`Input: <strong>${r} RPM</strong>. Driver: <strong>${dr}T</strong>, Driven: <strong>${dn}T</strong>. Output RPM?`,ans:String(out),tol:5,steps:[`Step 1: Find ratio = ${dn} ÷ ${dr} = ${ratio.toFixed(2)}`,`Step 2: Output = Input ÷ Ratio`,`Step 3: ${r} ÷ ${ratio.toFixed(2)} = ${out} RPM`],dr,dn}},
+  ()=>{const dr=rnd(10,18),ratio=+(rnd(15,40)/10).toFixed(1),dn=Math.round(dr*ratio);return{tl:'Find Missing Teeth',q:`Ratio is <strong>${ratio}:1</strong>. Driver has <strong>${dr}T</strong>. How many teeth on driven gear?`,ans:String(dn),tol:1,steps:[`Step 1: Driven = Driver × Ratio`,`Step 2: ${dr} × ${ratio}`,`Step 3: = ${dn} teeth`],dr,dn}},
+  ()=>{const r=rnd(15,45)*100,grs=[{n:'1st',v:3.6},{n:'2nd',v:2.1},{n:'3rd',v:1.4},{n:'4th',v:1.0},{n:'5th',v:0.8}],g=grs[rnd(0,4)],s=spd(r,g.v,3.73,TC);return{tl:'Vehicle Speed',q:`Engine: <strong>${r} RPM</strong> in <strong>${g.n} (${g.v}:1)</strong>, final drive <strong>3.73:1</strong>. Speed in mph? (nearest whole)`,ans:String(Math.round(s)),tol:2,steps:[`Step 1: Tyre circ = π × 25.7" = ${TC.toFixed(1)}"`,`Step 2: (${r} × ${TC.toFixed(1)}) ÷ (${g.v} × 3.73 × 1056)`,`Step 3: = ${s.toFixed(1)} ≈ ${Math.round(s)} mph`]}},
+  ()=>{const dr=rnd(10,16),dn=rnd(25,48),t=rnd(8,20)*10,ratio=dn/dr,out=Math.round(t*ratio);return{tl:'Torque at Output',q:`Engine torque: <strong>${t} Nm</strong>. Driver: <strong>${dr}T</strong>, Driven: <strong>${dn}T</strong>. Output torque? (nearest Nm)`,ans:String(out),tol:3,steps:[`Step 1: Ratio = ${dn} ÷ ${dr} = ${ratio.toFixed(2)}`,`Step 2: Output torque = Input × Ratio`,`Step 3: ${t} × ${ratio.toFixed(2)} = ${out} Nm`],dr,dn}},
+  ()=>{const grs=[{n:'1st',v:3.6},{n:'2nd',v:2.1},{n:'3rd',v:1.4},{n:'4th',v:1.0},{n:'5th',v:0.8}],g=grs[rnd(0,4)],fd=+(rnd(30,45)/10).toFixed(2),ov=g.v*fd;return{tl:'Overall Ratio',q:`<strong>${g.n} gear (${g.v}:1)</strong> with final drive <strong>${fd}:1</strong>. What is the overall ratio?`,ans:ov.toFixed(2),tol:.05,steps:[`Step 1: Overall = Gear × Final Drive`,`Step 2: ${g.v} × ${fd}`,`Step 3: = ${ov.toFixed(2)}:1`]}},
+  ()=>{const dr=rnd(10,16),dn=rnd(25,45),out=rnd(3,12)*100,ratio=dn/dr,inp=Math.round(out*ratio);return{tl:'Find Input Speed',q:`Output: <strong>${out} RPM</strong>. Driver: <strong>${dr}T</strong>, Driven: <strong>${dn}T</strong>. What input RPM is needed?`,ans:String(inp),tol:5,steps:[`Step 1: Ratio = ${dn} ÷ ${dr} = ${ratio.toFixed(2)}`,`Step 2: Input = Output × Ratio`,`Step 3: ${out} × ${ratio.toFixed(2)} = ${inp} RPM`],dr,dn}},
+  ()=>{const dr=rnd(10,20),dn=rnd(dr+8,dr*3),ratio=dn/dr;const isReduction=ratio>1;return{tl:'Speed or Torque?',q:`Driver: <strong>${dr}T</strong>, Driven: <strong>${dn}T</strong>. Does this gear pair provide a speed increase or a torque increase?<br><em>Enter "speed" or "torque"</em>`,ans:isReduction?'torque':'speed',tol:0,isText:true,steps:[`Step 1: Ratio = ${dn} ÷ ${dr} = ${ratio.toFixed(2)}:1`,`Step 2: Ratio ${ratio>1?'> 1 = speed reduction = torque increase':'< 1 = speed increase = torque decrease'}`,`Step 3: Answer = ${isReduction?'torque':'speed'}`],dr,dn}}
+];
+
+function genWS(){
+  wS=0;wT=8;updWS();
+  const probs=[];const sh=[...PT].sort(()=>Math.random()-.5);
+  for(let i=0;i<wT;i++)probs.push(sh[i%sh.length]());
+  const el=document.getElementById('wsProbs');
+  el.innerHTML=probs.map((p,i)=>{
+    let vis='';
+    if(p.dr&&p.dn){const big=p.dn>p.dr*1.5;
+      vis=`<div class="wp-visual"><div class="wp-gear${big?'':' lg'}"><span>${p.dr}T</span><small>Driver</small></div><div style="color:var(--text3);font-size:1.1rem">⟶</div><div class="wp-gear${big?' lg':''}"><span>${p.dn}T</span><small>Driven</small></div></div>`}
+    return`<div class="workshop-problem" id="wp${i}" data-a="${p.ans}" data-t="${p.tol}" ${p.isText?'data-txt="1"':''}>
+      <div class="wp-type">${p.tl}</div><div class="wp-q">${p.q}</div>${vis}
+      <div class="wp-answer-row"><input type="${p.isText?'text':'text'}" id="wpi${i}" placeholder="Your answer" inputmode="${p.isText?'text':'decimal'}" autocomplete="off">
+      <button class="wp-check" onclick="chkWP(${i})">CHECK</button></div>
+      <div class="wp-fb" id="wpf${i}"></div>
+      <div class="wp-steps" id="wps${i}">${p.steps.map((s,si)=>`<div class="wp-step" id="wps${i}_${si}">${s}</div>`).join('')}
+      <div class="wp-step-btn" onclick="revStep(${i})">💡 Show next step</div></div>
+    </div>`}).join('');
+  el.querySelectorAll('input').forEach((inp,i)=>inp.addEventListener('keydown',e=>{if(e.key==='Enter')chkWP(i)}));
+}
+
+function revStep(i){
+  const steps=document.querySelectorAll(`#wps${i} .wp-step`);
+  for(const s of steps){if(!s.classList.contains('show')){s.classList.add('show');return}}
+}
+
+function chkWP(i){
+  const box=document.getElementById('wp'+i);if(box.dataset.done)return;
+  const inp=document.getElementById('wpi'+i).value.trim();if(!inp)return;
+  const ans=box.dataset.a,tol=parseFloat(box.dataset.t),isTxt=box.dataset.txt;
+  const fb=document.getElementById('wpf'+i);box.dataset.done='1';
+  let correct=false;
+  if(isTxt){correct=inp.toLowerCase()===ans.toLowerCase()}
+  else{const v=parseFloat(inp);correct=!isNaN(v)&&Math.abs(v-parseFloat(ans))<=tol}
+  if(correct){wS++;fb.textContent='✓ Correct! Answer: '+ans;fb.className='wp-fb show correct';box.classList.add('solved')}
+  else{fb.textContent='✗ The answer is '+ans;fb.className='wp-fb show wrong';box.classList.add('wrong-answer')}
+  // Reveal all steps
+  document.querySelectorAll(`#wps${i} .wp-step`).forEach(s=>s.classList.add('show'));
+  updWS();
+}
+
+function updWS(){
+  document.getElementById('wsNum').textContent=wS;
+  const p=wT?wS/wT:0;document.getElementById('wsRP').style.strokeDashoffset=170-(170*p);
+  document.getElementById('wsSub').textContent=wS===wT?'All done! Tap for a new set':wS+' of '+wT+' solved';
+}
+
+// INIT
+renF();renQ();renGB();genWS();updG();updPF();updD();
+requestAnimationFrame(t=>{lgt=t;animG(t)});
+requestAnimationFrame(t=>{ldt=t;animD(t)});
+</script>
+</body>
+</html>
